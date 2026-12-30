@@ -36,7 +36,7 @@ Evidence gathered across the map:
 |---|---|---|---|
 | 1. Consumer friction | Good **after restructure** | varies | Zero external installs today; restructure removes the remaining traps (`/bin/bash`, fonts, packages.config, misleading README) |
 | 2. Rendering fidelity (**gate**) | Pass | fails or equal | Only WeasyPrint passes (#90) |
-| 3. Artifact size / footprint | Acceptable: 31 MB zip, ~105 MB unpacked (Linux); ~150 MB Windows exe | — | Windows exe size is a separate follow-up (#93) |
+| 3. Artifact size / footprint | Acceptable: 31 MB zip, ~105 MB unpacked (Linux); 30.7 MB zip, ~64 MB unpacked (Windows, v10.1.1) | — | Windows asset size is a separate follow-up (#93) |
 | 4. Cross-platform reach | Windows + glibc Linux, **documented** | — | Alpine: documented limitation + Docker image path (#88); musl target out of scope |
 | 5. Licensing / cost | Pass (WeasyPrint BSD-3; fonts from host) | IronPDF $999+ | No new licensing introduced |
 | 6. Maintainer burden | Pass (pipeline stable; test script corrected by scope v1) | — | Release pipeline untouched by this decision |
@@ -61,7 +61,7 @@ Evidence gathered across the map:
 
 ## Windows
 
-Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4, 6 are cross-platform with item 2 Linux-gated. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The ~150 MB Windows exe size is acknowledged as a follow-up investigation (#93), not part of this decision.
+Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4, 6 are cross-platform with item 2 Linux-gated. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
 
 ## Consequences
 
@@ -69,4 +69,4 @@ Windows stays a supported, verified platform (primary build platform: `build-on-
 - The README becomes the single source of truth for platform requirements.
 - `test_on_linux.sh` stops masking requirements; CI reflects what consumers actually need.
 - Azure Functions support (#40) remains unresolved by measurement, not by architecture.
-- Windows exe size minimization is tracked separately (#93).
+- Windows asset size minimization is tracked separately (#93).
