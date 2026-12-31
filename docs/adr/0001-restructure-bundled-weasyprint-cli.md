@@ -5,7 +5,7 @@
 - **Deciders:** @berthertogen (sole maintainer)
 - **Decided via:** wayfinder map #89, verdict ticket #92 (grilling)
 - **Amends:** none (first ADR)
-- **Amended:** 2026-12-31. Scope v1 ships as a major release (v11.0.0) and includes the API changes decided in #96 and #97. The verdict is unchanged.
+- **Amended:** 2026-12-31. Scope v1 ships as a major release (v11.0.0) and includes the changes decided in #96, #97 and #98. The verdict is unchanged.
 
 ## Context
 
@@ -64,12 +64,16 @@ Added 2026-12-31 (cross-platform, breaking):
 8. Relative paths resolve against the caller's current directory, and links in a printed file resolve next to that file unless a base URL is set. [→ #97]
 9. File printing takes `FileInfo`; additional parameters become a collection with one escaped argument per item. [→ #97]
 10. Release notes with a migration section, calling out the changes that still compile.
+11. `Initialize()` is safe for any number of instances and processes sharing a working folder. Each version gets its own subfolder, put in place by a rename once complete and never changed afterwards. [→ #98]
+12. The library never deletes old versions, because another process may still print from them; the readme explains when they can be removed. Only its own abandoned temporary folders are cleaned up. [→ #98]
+13. An already initialized folder is never written to, so it can be prepared ahead of time and used read-only. [→ #98, #40]
+14. `Initialize()` stays an explicit step. Printing without it, or a finished folder that lost its executable, throws an `InitializeException` that says what to do. [→ #98]
 
 **Explicitly out of scope:** musl target, embedded assets, bundled fonts, service mode.
 
 ## Windows
 
-Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4 and 6–10 are cross-platform with item 2 Linux-gated. Item 8 starts the CLI from the caller's folder, which has not been tried on Windows yet. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
+Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4 and 6–14 are cross-platform with item 2 Linux-gated. Item 8 starts the CLI from the caller's folder, which has not been tried on Windows yet; neither has the rename in item 11. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
 
 ## Consequences
 
