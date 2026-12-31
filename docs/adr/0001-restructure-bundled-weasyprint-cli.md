@@ -5,6 +5,7 @@
 - **Deciders:** @berthertogen (sole maintainer)
 - **Decided via:** wayfinder map #89, verdict ticket #92 (grilling)
 - **Amends:** none (first ADR)
+- **Amended:** 2026-12-31. Scope v1 ships as a major release (v11.0.0) and includes the API changes decided in #96 and #97. The verdict is unchanged.
 
 ## Context
 
@@ -45,27 +46,34 @@ Evidence gathered across the map:
 
 1. **Platform:** glibc-only support, documented; Alpine users get the Docker image path; fix `/bin/bash` → `/bin/sh`. Musl target: out of scope.
 2. **packages.config:** documented limitation + clear error hint (switch to PackageReference or place the zips manually); embedded assets: out of scope.
-3. **Fonts:** document the host-font requirement + fail fast with a clear error in fontless environments (currently a segfault, exit 139); bundle fonts only if the bug class persists after that.
+3. **Fonts:** document the host-font requirement + report a clear error in fontless environments (currently a segfault, exit 139); bundle fonts only if the bug class persists after that.
 4. **Process model:** per-call stays; #40 measures Azure Functions viability and feeds a later revisit.
 
 ## Scope v1 (implementation)
 
 1. `/bin/bash` → `/bin/sh` in `Initialize()` — Linux-only code path (`Printer.cs:89`). [→ #88]
-2. Font fail-fast: detect a fontless environment (or catch the 139/segfault) and raise a clear "install fontconfig + fonts" error instead of crashing; **Linux-gated** — Windows always ships fonts and must be unaffected. [→ #88]
+2. Missing fonts: when a print fails and WeasyPrint reports that no fonts are configured, return a failed print whose `Messages` start with a clear "install fontconfig + fonts" text (#96). No up-front check and no exception; **Linux-gated** — Windows always ships fonts and must be unaffected. [→ #88]
 3. packages.config missing-zip error hint + README section (cross-platform). [→ #84]
 4. README corrections (cross-platform): 31 MB size (not 26), glibc ≥ 2.35 requirement, Alpine unsupported + Docker-image path, font requirement, Windows "no deps beyond the exe" + supported versions (verify minimum OS from the PE header at implementation time). [→ #88, #84]
 5. Fix `test_on_linux.sh`: install only `fontconfig` + `fonts-dejavu-core`; the current pango/cairo/gdk-pixbuf installs are unnecessary and mask true requirements.
 6. Document the working-folder override for read-only filesystems (platform-neutral).
 
+Added 2026-12-31 (cross-platform, breaking):
+
+7. `HasError` means the CLI exited non-zero, and `Error` is renamed to `Messages`. [→ #96]
+8. Relative paths resolve against the caller's current directory, and links in a printed file resolve next to that file unless a base URL is set. [→ #97]
+9. File printing takes `FileInfo`; additional parameters become a collection with one escaped argument per item. [→ #97]
+10. Release notes with a migration section, calling out the changes that still compile.
+
 **Explicitly out of scope:** musl target, embedded assets, bundled fonts, service mode.
 
 ## Windows
 
-Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4, 6 are cross-platform with item 2 Linux-gated. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
+Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4 and 6–10 are cross-platform with item 2 Linux-gated. Item 8 starts the CLI from the caller's folder, which has not been tried on Windows yet. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
 
 ## Consequences
 
-- Six small fixes ship as bug fixes, not features; #88/#84/#40/#47 stay open as the implementation/measurement work items, linked to this ADR.
+- Scope v1 ships as one major release, v11.0.0, so consumers migrate once. Most old call shapes stop compiling; the behaviour changes that still compile are in the release notes; #88/#84/#40/#47 stay open as the implementation/measurement work items, linked to this ADR.
 - The README becomes the single source of truth for platform requirements.
 - `test_on_linux.sh` stops masking requirements; CI reflects what consumers actually need.
 - Azure Functions support (#40) remains unresolved by measurement, not by architecture.
