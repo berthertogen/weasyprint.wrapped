@@ -54,6 +54,17 @@ jobs:
         with:
           name: assets-linux
           path: ./assets/standalone-linux-64.zip
+  test-linux-clean-container:
+    needs: build-assets-linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: assets-linux
+          path: assets
+      - name: Print in a clean container
+        run: ./test_on_linux.sh assets/standalone-linux-64.zip
   test-assets:
     needs: [build-assets-windows, build-assets-linux]
     strategy:

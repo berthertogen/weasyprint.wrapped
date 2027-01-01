@@ -26,7 +26,7 @@
   - `dotnet test src/Weasyprint.Wrapped.Tests/Weasyprint.Wrapped.Tests.csproj`
 - Rebuild bundled assets:
   - Windows: `./build-on-windows.ps1`
-  - Linux: `./build-on-linux.sh` (Docker required), optional smoke test `./test_on_linux.sh`.
+  - Linux: `./build-on-linux.sh` (Docker required), then smoke test the zip in a clean container with `./test_on_linux.sh` (also runs in CI).
 
 ## Project-specific conventions (follow these)
 - `ConfigurationProvider` defaults to `AppContext.BaseDirectory`; tests override with relative asset path (`../../../../../assets/`) and working folder `weasyprinter`.

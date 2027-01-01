@@ -1,90 +1,58 @@
 #!/bin/bash
-set -e
+# Prints a PDF with the built Linux asset in a clean container that has only
+# fontconfig and fonts-dejavu-core installed. Exits non-zero on any failure.
+#
+# Usage: ./test_on_linux.sh [path/to/standalone-linux-64.zip]
+set -euo pipefail
 
-# ============================================
-# Test script: WeasyPrint
-# ============================================
-
-CONTAINER_NAME="weasyprint-test"
 IMAGE="ubuntu:22.04"
-LOCAL_BINARY="./weasyprint-linux"
-TEST_SCRIPT="weasyprint_test_runner.sh"
+ZIP="${1:-assets/standalone-linux-64.zip}"
 
-# Checks if file exists
-if [ ! -f "$LOCAL_BINARY" ]; then
-    echo "❌ Error: File '$LOCAL_BINARY' does not exists!"
+if [ ! -f "$ZIP" ]; then
+    echo "❌ Error: '$ZIP' does not exist. Build it with ./build-on-linux.sh."
     exit 1
 fi
 
-echo "🚀 Start test in clean Ubuntu container..."
-echo ""
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+BUNDLE_DIR="$WORK_DIR/weasyprint-linux"
 
-# Generate test script
-cat > "$TEST_SCRIPT" << 'SCRIPT_EOF'
-#!/bin/bash
-set -e
+echo ">>> Extract $ZIP..."
+unzip -q "$ZIP" -d "$WORK_DIR"
 
-echo '>>> Step 1: Create Test HTML...'
-cat > test_input.html << 'HTML_EOF'
-<!DOCTYPE html>
-<html>
-<head><title>Test</title></head>
-<body>
-    <h1>Test</h1>
-    <p>Time: PLACEHOLDER_DATE</p>
-</body>
-</html>
-HTML_EOF
-
-sed -i "s/PLACEHOLDER_DATE/$(date)/" test_input.html
-
-echo '>>> Step 2: Prepare binary...'
-chmod +x ./weasyprint-linux
-
-echo '>>> Step 3: Execute...'
-echo '   -> Install dependencies...'
-apt-get update -qq
-apt-get install -y -qq \
-	libpango-1.0-0 \
-	libpangocairo-1.0-0 \
-	libgdk-pixbuf2.0-0
-
-if ./weasyprint-linux test_input.html test_output.pdf 2>&1; then
-    echo ''
-    echo '✅ Success: PDF was created.'
-    if [ -f test_output.pdf ]; then
-        SIZE=$(stat -c%s test_output.pdf 2>/dev/null || echo "unknown")
-        echo "   File size: $SIZE bytes"
-    fi
-    exit 0
-else
-    echo ''
-    echo '❌ Error: Execution failed.'
+if [ ! -f "$BUNDLE_DIR/weasyprint" ]; then
+    echo "❌ Error: '$ZIP' does not contain weasyprint-linux/weasyprint."
     exit 1
 fi
-SCRIPT_EOF
+chmod +x "$BUNDLE_DIR/weasyprint"
 
-chmod +x "$TEST_SCRIPT"
-
-docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
-
-if docker run --rm --name "$CONTAINER_NAME" \
-    -v "$(pwd)":/workspace \
-    -w /workspace \
+echo ">>> Print in a clean $IMAGE container..."
+if ! docker run --rm \
+    -v "$BUNDLE_DIR":/weasyprint:ro \
+    -e DEBIAN_FRONTEND=noninteractive \
     "$IMAGE" \
-    bash /workspace/weasyprint_test_runner.sh; then
+    bash -c '
+    set -e
 
-    echo ""
-    echo "🎉 Success!"
-    rm -f "$TEST_SCRIPT"
-    exit 0
-else
-    echo ""
-    echo "⚠️  Failed."
-    echo ""
+    # Keep this list minimal: anything added here hides what the asset really needs.
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends fontconfig fonts-dejavu-core > /dev/null
+
+    echo "<!DOCTYPE html><title>Test</title><h1>Test</h1><p>Printed in a clean container.</p>" > /tmp/input.html
+    /weasyprint/weasyprint /tmp/input.html /tmp/output.pdf
+
+    if [ ! -s /tmp/output.pdf ]; then
+        echo "The CLI succeeded, but wrote no PDF."
+        exit 1
+    fi
+    if [ "$(head -c 5 /tmp/output.pdf)" != "%PDF-" ] || ! tail -c 32 /tmp/output.pdf | grep -aq "%%EOF"; then
+        echo "The CLI succeeded, but its output is not a complete PDF."
+        exit 1
+    fi
+    echo "PDF size: $(stat -c %s /tmp/output.pdf) bytes"
+    '; then
+    echo "❌ Error: the clean container test failed, see the output above."
+    exit 1
 fi
 
-# Aufräumen
-rm -f "$TEST_SCRIPT"
-echo ""
-echo "✅ Cleanup done."
+echo "✅ Success: a complete PDF was printed."
