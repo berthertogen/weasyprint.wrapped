@@ -9,6 +9,6 @@
 # Locked versions are kept where possible; add --upgrade to move them all.
 # The Python versions are those of Ubuntu 22.04 and of build-on-windows.ps1.
 
-weasyprint==68.1
+weasyprint==70.0
 pyinstaller
 pip
