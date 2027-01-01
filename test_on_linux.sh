@@ -15,19 +15,20 @@ fi
 
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
+BUNDLE_DIR="$WORK_DIR/weasyprint-linux"
 
 echo ">>> Extract $ZIP..."
 unzip -q "$ZIP" -d "$WORK_DIR"
 
-if [ ! -f "$WORK_DIR/weasyprint-linux/weasyprint" ]; then
+if [ ! -f "$BUNDLE_DIR/weasyprint" ]; then
     echo "❌ Error: '$ZIP' does not contain weasyprint-linux/weasyprint."
     exit 1
 fi
-chmod +x "$WORK_DIR/weasyprint-linux/weasyprint"
+chmod +x "$BUNDLE_DIR/weasyprint"
 
 echo ">>> Print in a clean $IMAGE container..."
 if ! docker run --rm \
-    -v "$WORK_DIR/weasyprint-linux":/weasyprint:ro \
+    -v "$BUNDLE_DIR":/weasyprint:ro \
     -e DEBIAN_FRONTEND=noninteractive \
     "$IMAGE" \
     bash -c '
@@ -50,8 +51,8 @@ if ! docker run --rm \
     fi
     echo "PDF size: $(stat -c %s /tmp/output.pdf) bytes"
     '; then
-    echo "❌ Error: no valid PDF was printed."
+    echo "❌ Error: the clean container test failed, see the output above."
     exit 1
 fi
 
-echo "✅ Success: a valid PDF was printed."
+echo "✅ Success: a complete PDF was printed."
