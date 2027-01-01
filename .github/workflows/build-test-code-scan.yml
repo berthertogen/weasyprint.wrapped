@@ -94,8 +94,10 @@ jobs:
           sudo chown -R runner:runner "$ISOLATED_DIR"
           sudo chmod -R 755 "$ISOLATED_DIR" # 755 is enough if we own it
           
-          # 4. Create cache directory
-          CACHE_DIR="$ISOLATED_DIR/.cache"
+          # 4. Create cache directory, outside the font directory: fontconfig 2.17 (Ubuntu 26.04)
+          # fails to write its cache when the cache directory is inside a scanned font directory
+          CACHE_DIR="/home/runner/weasy_fonts_cache"
+          rm -rf "$CACHE_DIR"
           mkdir -p "$CACHE_DIR"
           sudo chown -R runner:runner "$CACHE_DIR"
           chmod 755 "$CACHE_DIR"
@@ -108,7 +110,7 @@ jobs:
           <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
           <fontconfig>
             <dir>/home/runner/weasy_fonts_final</dir>
-            <cachedir>/home/runner/weasy_fonts_final/.cache</cachedir>
+            <cachedir>/home/runner/weasy_fonts_cache</cachedir>
           </fontconfig>
           EOF
 
@@ -122,7 +124,7 @@ jobs:
             echo "Cache file found: $CACHE_DIR/fonts.cache-2"
           else
             echo "Cache file NOT found. Checking other locations..."
-            find "$ISOLATED_DIR" -name "fonts.cache-2" -type f
+            find "$CACHE_DIR" -type f
           fi
 
           # 7. Set environment variables
