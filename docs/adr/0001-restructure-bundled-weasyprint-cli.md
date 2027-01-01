@@ -6,6 +6,7 @@
 - **Decided via:** wayfinder map #89, verdict ticket #92 (grilling)
 - **Amends:** none (first ADR)
 - **Amended:** 2026-12-31. Scope v1 ships as a major release (v11.0.0) and includes the changes decided in #96, #97 and #98. The verdict is unchanged.
+- **Amended:** 2027-01-01. "Docker image path" means a documented recipe on Microsoft's .NET image, not an image this project publishes (#100).
 
 ## Context
 
@@ -38,13 +39,13 @@ Evidence gathered across the map:
 | 1. Consumer friction | Good **after restructure** | varies | Zero external installs today; restructure removes the remaining traps (`/bin/bash`, fonts, packages.config, misleading README) |
 | 2. Rendering fidelity (**gate**) | Pass | fails or equal | Only WeasyPrint passes (#90) |
 | 3. Artifact size / footprint | Acceptable: 31 MB zip, ~105 MB unpacked (Linux); 30.7 MB zip, ~64 MB unpacked (Windows, v10.1.1) | — | Windows asset size is a separate follow-up (#93) |
-| 4. Cross-platform reach | Windows + glibc Linux, **documented** | — | Alpine: documented limitation + Docker image path (#88); musl target out of scope |
+| 4. Cross-platform reach | Windows + glibc Linux, **documented** | — | Alpine: documented limitation + Docker recipe (#88, #100); musl target out of scope |
 | 5. Licensing / cost | Pass (WeasyPrint BSD-3; fonts from host) | IronPDF $999+ | No new licensing introduced |
 | 6. Maintainer burden | Pass (pipeline stable; test script corrected by scope v1) | — | Release pipeline untouched by this decision |
 
 ## Stances recorded (grilling #92, Q1–Q4)
 
-1. **Platform:** glibc-only support, documented; Alpine users get the Docker image path; fix `/bin/bash` → `/bin/sh`. Musl target: out of scope.
+1. **Platform:** glibc-only support, documented; Alpine users get the Docker image path: switch to Microsoft's Debian/Ubuntu-based .NET image and install `fontconfig` + `fonts-dejavu-core`. This project publishes no images (#100); fix `/bin/bash` → `/bin/sh`. Musl target: out of scope.
 2. **packages.config:** documented limitation + clear error hint (switch to PackageReference or place the zips manually); embedded assets: out of scope.
 3. **Fonts:** document the host-font requirement + report a clear error in fontless environments (currently a segfault, exit 139); bundle fonts only if the bug class persists after that.
 4. **Process model:** per-call stays; #40 measures Azure Functions viability and feeds a later revisit.
@@ -54,7 +55,7 @@ Evidence gathered across the map:
 1. `/bin/bash` → `/bin/sh` in `Initialize()` — Linux-only code path (`Printer.cs:89`). [→ #88]
 2. Missing fonts: when a print fails and WeasyPrint reports that no fonts are configured, return a failed print whose `Messages` start with a clear "install fontconfig + fonts" text (#96). No up-front check and no exception; **Linux-gated** — Windows always ships fonts and must be unaffected. [→ #88]
 3. packages.config missing-zip error hint + README section (cross-platform). [→ #84]
-4. README corrections (cross-platform): 31 MB size (not 26), glibc ≥ 2.35 requirement, Alpine unsupported + Docker-image path, font requirement, Windows "no deps beyond the exe" + supported versions (verify minimum OS from the PE header at implementation time). [→ #88, #84]
+4. README corrections (cross-platform): 31 MB size (not 26), glibc ≥ 2.35 requirement, Alpine unsupported, a "Running in Docker" section with the full recipe and the retired images (#100), font requirement, Windows "no deps beyond the exe" + supported versions (verify minimum OS from the PE header at implementation time). [→ #88, #84]
 5. Fix `test_on_linux.sh`: install only `fontconfig` + `fonts-dejavu-core`; the current pango/cairo/gdk-pixbuf installs are unnecessary and mask true requirements.
 6. Document the working-folder override for read-only filesystems (platform-neutral).
 
