@@ -7,6 +7,8 @@
 - **Amends:** none (first ADR)
 - **Amended:** 2026-12-31. Scope v1 ships as a major release (v11.0.0) and includes the changes decided in #96, #97 and #98. The verdict is unchanged.
 - **Amended:** 2027-01-01. "Docker image path" means a documented recipe on Microsoft's .NET image, not an image this project publishes (#100).
+- **Amended:** 2027-01-01. Scope v1 includes the cleanups and API changes decided in #101. Item 1 now drops the shell instead of switching to `/bin/sh`.
+- **Amended:** 2027-01-01. Item 2 matches two missing-fonts texts, chiseled images are listed as unsupported, and item 20 adds the required tests (#102).
 
 ## Context
 
@@ -45,17 +47,17 @@ Evidence gathered across the map:
 
 ## Stances recorded (grilling #92, Q1–Q4)
 
-1. **Platform:** glibc-only support, documented; Alpine users get the Docker image path: switch to Microsoft's Debian/Ubuntu-based .NET image and install `fontconfig` + `fonts-dejavu-core`. This project publishes no images (#100); fix `/bin/bash` → `/bin/sh`. Musl target: out of scope.
+1. **Platform:** glibc-only support, documented; Alpine users get the Docker image path: switch to Microsoft's Debian/Ubuntu-based .NET image and install `fontconfig` + `fonts-dejavu-core`. Microsoft's chiseled images are unsupported, because they lack `libz` (#102). This project publishes no images (#100); `Initialize()` no longer needs a shell (#101). Musl target: out of scope.
 2. **packages.config:** documented limitation + clear error hint (switch to PackageReference or place the zips manually); embedded assets: out of scope.
 3. **Fonts:** document the host-font requirement + report a clear error in fontless environments (currently a segfault, exit 139); bundle fonts only if the bug class persists after that.
 4. **Process model:** per-call stays; #40 measures Azure Functions viability and feeds a later revisit.
 
 ## Scope v1 (implementation)
 
-1. `/bin/bash` → `/bin/sh` in `Initialize()` — Linux-only code path (`Printer.cs:89`). [→ #88]
-2. Missing fonts: when a print fails and WeasyPrint reports that no fonts are configured, return a failed print whose `Messages` start with a clear "install fontconfig + fonts" text (#96). No up-front check and no exception; **Linux-gated** — Windows always ships fonts and must be unaffected. [→ #88]
+1. `Initialize()` starts no shell: it calls the system's `chmod` function directly, for the main executable only. Linux-only code path. [→ #88, #101]
+2. Missing fonts: when a print fails and WeasyPrint reports that no fonts are configured or that fontconfig cannot load its configuration (#102), return a failed print whose `Messages` start with a clear "install fontconfig + fonts" text (#96). No up-front check and no exception; **Linux-gated** — Windows always ships fonts and must be unaffected. [→ #88]
 3. packages.config missing-zip error hint + README section (cross-platform). [→ #84]
-4. README corrections (cross-platform): 31 MB size (not 26), glibc ≥ 2.35 requirement, Alpine unsupported, a "Running in Docker" section with the full recipe and the retired images (#100), font requirement, Windows "no deps beyond the exe" + supported versions (verify minimum OS from the PE header at implementation time). [→ #88, #84]
+4. README corrections (cross-platform): 31 MB size (not 26), glibc ≥ 2.35 requirement, Alpine and chiseled images unsupported, a "Running in Docker" section with the full recipe and the retired images (#100), font requirement, Windows "no deps beyond the exe" + supported versions (verify minimum OS from the PE header at implementation time). [→ #88, #84]
 5. Fix `test_on_linux.sh`: install only `fontconfig` + `fonts-dejavu-core`; the current pango/cairo/gdk-pixbuf installs are unnecessary and mask true requirements.
 6. Document the working-folder override for read-only filesystems (platform-neutral).
 
@@ -70,11 +72,20 @@ Added 2026-12-31 (cross-platform, breaking):
 13. An already initialized folder is never written to, so it can be prepared ahead of time and used read-only. [→ #98, #40]
 14. `Initialize()` stays an explicit step. Printing without it, or a finished folder that lost its executable, throws an `InitializeException` that says what to do. [→ #98]
 
+Added 2027-01-01 (cross-platform, items 15 and 16 breaking) [→ #101]:
+
+15. `PrinterOptions` (`AssetsFolder`, `WorkingFolder`, `BaseUrl`) replaces `ConfigurationProvider`.
+16. `PrintBaseResult` becomes `CommandResultBase`, shared with `VersionResult`, and the `InitializeException` constructor that exposes a CliWrap type is removed.
+17. A print can write straight to a stream the caller supplies, and `Version()` can be cancelled.
+18. `IPrinter` is added for mocking and dependency injection. It may gain methods in minor releases.
+19. Internal: CLI output is collected once, `Printer` is split into printer, bundle and CLI runner, and the project file and package metadata are tidied.
+20. Each change ships with its tests: mostly against a stand-in executable on Windows and Linux, a small set against the real bundle, and one container without fonts. [→ #102]
+
 **Explicitly out of scope:** musl target, embedded assets, bundled fonts, service mode.
 
 ## Windows
 
-Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4 and 6–14 are cross-platform with item 2 Linux-gated. Item 8 starts the CLI from the caller's folder, which has not been tried on Windows yet; neither has the rename in item 11. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
+Windows stays a supported, verified platform (primary build platform: `build-on-windows.ps1`, CI `windows-latest`). The restructure must not regress it: scope items 1 and 5 are Linux-only; items 2, 3, 4 and 6–20 are cross-platform with item 2 Linux-gated. Item 8 starts the CLI from the caller's folder, which has not been tried on Windows yet; neither has the rename in item 11. Windows CI (`dotnet test` on the windows runner against the downloaded asset) must stay green. The Windows build/release pipeline is untouched. The Windows asset size (30.7 MB zip, ~64 MB unpacked, 7.4 MB `weasyprint.exe` in v10.1.1) is acknowledged as a follow-up investigation (#93), not part of this decision.
 
 ## Consequences
 
