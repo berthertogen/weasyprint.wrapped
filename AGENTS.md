@@ -38,6 +38,7 @@
 
 ## Integration and release points
 - CI builds assets on both OS runners, uploads artifacts, then runs tests against downloaded artifacts (`build-test-code-scan.yml`).
+- Each asset build also uploads its apt or MSYS2 package versions as `system-packages-{linux|windows}`. Keep these out of the `assets*` folders: everything there is packed into the NuGet package.
 - Linux CI sets isolated font config env vars before tests; font issues in CI are often environment-related, not wrapper logic.
 - Tag-based release (`v*`) creates draft prerelease, rewrites `version-*` files inside zips, packs NuGet, pushes to GitHub/NuGet, and publishes zip assets (`release-assets.yml`).
 - Docker image `.docker/net-sdk-weayprint/Dockerfile` is published in release workflow and provides runtime deps for WeasyPrint scenarios.

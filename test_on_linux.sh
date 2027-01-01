@@ -5,6 +5,7 @@
 # Usage: ./test_on_linux.sh [path/to/standalone-linux-64.zip]
 set -euo pipefail
 
+# Not pinned, unlike the build image: this stands in for a consumer's up-to-date machine.
 IMAGE="ubuntu:22.04"
 ZIP="${1:-assets/standalone-linux-64.zip}"
 
