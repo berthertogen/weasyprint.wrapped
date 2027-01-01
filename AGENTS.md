@@ -27,6 +27,7 @@
 - Rebuild bundled assets:
   - Windows: `./build-on-windows.ps1`
   - Linux: `./build-on-linux.sh` (Docker required), then smoke test the zip in a clean container with `./test_on_linux.sh` (also runs in CI).
+- Change a Python package used by the asset builds (WeasyPrint, PyInstaller, pip): edit `build-requirements/requirements.in` and regenerate both lock files with the commands at its top.
 
 ## Project-specific conventions (follow these)
 - `ConfigurationProvider` defaults to `AppContext.BaseDirectory`; tests override with relative asset path (`../../../../../assets/`) and working folder `weasyprinter`.
@@ -37,6 +38,7 @@
 
 ## Integration and release points
 - CI builds assets on both OS runners, uploads artifacts, then runs tests against downloaded artifacts (`build-test-code-scan.yml`).
+- Each asset build also uploads its apt or MSYS2 package versions as `system-packages-{linux|windows}`. Keep these out of the `assets*` folders: everything there is packed into the NuGet package.
 - Linux CI sets isolated font config env vars before tests; font issues in CI are often environment-related, not wrapper logic.
 - Tag-based release (`v*`) creates draft prerelease, rewrites `version-*` files inside zips, packs NuGet, pushes to GitHub/NuGet, and publishes zip assets (`release-assets.yml`).
 - Docker image `.docker/net-sdk-weayprint/Dockerfile` is published in release workflow and provides runtime deps for WeasyPrint scenarios.

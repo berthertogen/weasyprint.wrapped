@@ -8,7 +8,7 @@ on:
 
 jobs:
   analyze:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       actions: read
       contents: read
@@ -19,7 +19,7 @@ jobs:
         language: [ 'csharp' ]
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4
       with:
@@ -31,34 +31,46 @@ jobs:
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
   build-assets-windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build asset
         shell: pwsh
         run: ./build-on-windows.ps1
       - name: Upload asset
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: assets-windows
           path: ./assets/standalone-windows-64.zip
+      # A separate artifact: everything next to the zip is packed into the NuGet package.
+      - name: Upload system package versions
+        uses: actions/upload-artifact@v7
+        with:
+          name: system-packages-windows
+          path: ./system-packages-windows.txt
   build-assets-linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build asset
         shell: bash
         run: ./build-on-linux.sh
       - name: Upload asset
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: assets-linux
           path: ./assets/standalone-linux-64.zip
+      # A separate artifact: everything next to the zip is packed into the NuGet package.
+      - name: Upload system package versions
+        uses: actions/upload-artifact@v7
+        with:
+          name: system-packages-linux
+          path: ./system-packages-linux.txt
   test-linux-clean-container:
     needs: build-assets-linux
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: assets-linux
@@ -67,21 +79,22 @@ jobs:
         run: ./test_on_linux.sh assets/standalone-linux-64.zip
   test-assets:
     needs: [build-assets-windows, build-assets-linux]
+    # Branch protection requires these names, so they leave out the runner version.
+    name: test-assets (${{ matrix.osname }})
     strategy:
         matrix:
-          os: [ubuntu-latest, windows-latest]
           include:
           - osname: windows
-            os: windows-latest
+            os: windows-2025
             artifact: assets-windows
           - osname: linux
-            os: ubuntu-latest
+            os: ubuntu-26.04
             artifact: assets-linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Setup .NET Core SDK 8.x
-        uses: actions/setup-dotnet@v2
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.x
       - uses: actions/download-artifact@v8

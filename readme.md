@@ -167,7 +167,7 @@ Basically it does the same thing as the original exe generation of weasyprint do
 
 * Installing a msys2 environment (https://www.msys2.org)
 * Installing python3 (https://github.com/indygreg/python-build-standalone) and all the dependencies
-* Installing weasyprint and pyinstaller using pip
+* Installing weasyprint and pyinstaller using pip, at the versions locked in `build-requirements/windows.txt`
 * Use pyinstaller to create a standalone executable for Windows (https://pyinstaller.org/en/stable/usage.html#cmdoption-D)
 * Get rid of the python and msys2 files for testing
 * Chek the newly created executable to make sure it works and has all the needed dependencies
@@ -178,10 +178,16 @@ Basically it does the same thing as the original exe generation of weasyprint do
 * Starting a docker image with an Ubunut 22.04
 * Update the image to the latest packages
 * Installing python3 and all the dependencies for weasyprint inside the docker image
-* Installing weasyprint and pyinstaller using pip
+* Installing weasyprint and pyinstaller using pip, at the versions locked in `build-requirements/linux.txt`
 * Use pyinstaller to create a standalone executable for Linux (https://pyinstaller.org/en/stable/usage.html#cmdoption-D)
 * Chek the newly created executable in a new clean docker image to make sure it works and has all the needed dependencies
 * Pack the executable into the resources zip for Linux
+
+### Build inputs
+
+* The Python packages are locked per platform; `build-requirements/requirements.in` explains how to change them
+* The Docker image is pinned by digest in `build-on-linux.sh`
+* The apt and msys2 packages are not pinned, so they keep getting security fixes. Each build writes the versions it used to `system-packages-linux.txt` or `system-packages-windows.txt`, and CI uploads them
 
 ### Help
 

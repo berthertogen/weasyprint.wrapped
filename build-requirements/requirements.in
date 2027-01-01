@@ -1,0 +1,14 @@
+# Python packages the asset builds install directly. The builds install from
+# linux.txt and windows.txt, which lock these and everything they depend on.
+#
+# To add or change a package, edit this file and run, from this folder:
+#
+#   uv pip compile requirements.in -o linux.txt --python-version 3.10 --python-platform x86_64-manylinux_2_35 --only-binary :all: --emit-build-options --generate-hashes
+#   uv pip compile requirements.in -o windows.txt --python-version 3.13 --python-platform x86_64-pc-windows-msvc --only-binary :all: --emit-build-options --generate-hashes
+#
+# Locked versions are kept where possible; add --upgrade to move them all.
+# The Python versions are those of Ubuntu 22.04 and of build-on-windows.ps1.
+
+weasyprint==68.1
+pyinstaller
+pip
