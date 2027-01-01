@@ -7,10 +7,13 @@ set -e  # End the script at errors
 
 BUILD_DIR="weasyprint-build"
 OUTPUT_NAME="weasyprint-linux"
-DOCKER_IMAGE="ubuntu:22.04"
+# Pinned by digest. To update: docker buildx imagetools inspect ubuntu:22.04
+DOCKER_IMAGE="ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f"
 LOG_FILE="build.log"
 ASSETS_DIR="assets"
-VERSION="weasyprint==68.1"
+REQUIREMENTS="build-requirements/linux.txt"
+SYSTEM_PACKAGES="system-packages-linux.txt"
+VERSION="$(grep -oE '^weasyprint==[^ ]+' "$REQUIREMENTS")"
 
 echo "🔧 WeasyPrint Portable Builder (Debug)"
 echo "======================================"
@@ -29,6 +32,8 @@ if [ -d "$ASSETS_DIR" ]; then
     rm -rf "$ASSETS_DIR"
 fi
 mkdir -p "$ASSETS_DIR"
+
+cp "$REQUIREMENTS" "$BUILD_DIR/requirements.txt"
 
 cd "$BUILD_DIR"
 
@@ -73,17 +78,17 @@ docker run --rm \
         git \
         ca-certificates
     
+    # These packages are not pinned, so record what this build used.
+    dpkg-query -W > '"$SYSTEM_PACKAGES"'
+    
     echo ">>> Step 3: Create virt environment..."
     python3 -m venv venv
     source venv/bin/activate
     
-    echo ">>> Step 4: Update pip..."
-    pip install --upgrade pip
+    echo ">>> Step 4: Install the locked Python packages..."
+    pip install --require-hashes -r requirements.txt
     
-    echo ">>> Step 5: Install WeasyPrint und PyInstaller..."
-    pip install '"$VERSION"' pyinstaller
-    
-    echo ">>> Step 6: Check and adjust imports..."
+    echo ">>> Step 5: Check and adjust imports..."
     WEASYPRINT_MAIN=$(find venv -name "__main__.py" -path "*/weasyprint/*" | head -1)
     if [ -f "$WEASYPRINT_MAIN" ]; then
         echo "   Found: $WEASYPRINT_MAIN"
@@ -93,10 +98,10 @@ docker run --rm \
         echo "   WARNING: __main__.py not found!"
     fi
     
-    echo ">>> Step 7: Build PyInstaller..."
+    echo ">>> Step 6: Build PyInstaller..."
     pyinstaller --onedir --name weasyprint run_weasyprint.py
     
-    echo ">>> Step 8: Check result..."
+    echo ">>> Step 7: Check result..."
     if [ -d "dist/weasyprint" ]; then
         ls -lh dist/weasyprint
         cp -rv dist/weasyprint /build/'"$OUTPUT_NAME"'
@@ -145,6 +150,7 @@ echo "   ./$OUTPUT_NAME input.html output.pdf"
 echo "============================================"
 
 cp -r $OUTPUT_NAME ../
+cp "$SYSTEM_PACKAGES" ../
 
 echo "[6/7] Creating version file..."
 cd ..

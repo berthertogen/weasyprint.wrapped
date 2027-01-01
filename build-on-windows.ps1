@@ -1,6 +1,8 @@
 $workingDir = "./standalone-windows-64";
 $assets = "./assets";
-$version = "weasyprint==68.1"
+$requirements = Resolve-Path -Path "./build-requirements/windows.txt";
+$systemPackages = "./system-packages-windows.txt";
+$version = (Select-String -Path $requirements -Pattern '^weasyprint==\S+').Matches[0].Value
 
 if (Test-Path $workingDir) {
     Write-Host "*** Cleaning $workingDir"
@@ -32,11 +34,18 @@ Remove-Item "$workingDir/python.tar.gz" -Recurse -Force | Out-Null
 Write-Host "*** Installing weasyprint dependencies"
 Invoke-Expression "$workingDir\msys64\usr\bin\bash -lc 'pacman -S mingw-w64-x86_64-pango mingw-w64-x86_64-sed --noconfirm'"
 
+Write-Host "*** Writing the msys2 package versions to $systemPackages"
+# These packages are not pinned, so record what this build used.
+$installedPackages = & "$workingDir\msys64\usr\bin\bash" -lc 'pacman -Q'
+if ($LASTEXITCODE -ne 0) { throw "Listing the msys2 packages failed." }
+$installedPackages | Out-File -FilePath $systemPackages -Encoding utf8
+
 Write-Host "*** Remove python.exe to avoid conflicts with msys2 python"
 Remove-Item "$workingDir\msys64\mingw64\bin\python.exe"
 
-Write-Host "*** Installing weasyprint and pyinstaller"
-Invoke-Expression "$workingDir\python\python.exe -m pip install weasyprint==68.1 pyinstaller"
+Write-Host "*** Installing the locked Python packages"
+& "$workingDir\python\python.exe" -m pip install --require-hashes -r $requirements
+if ($LASTEXITCODE -ne 0) { throw "Installing the locked Python packages failed." }
 
 Write-Host "*** Patching weasyprint __main__.py to fix imports"
 Invoke-Expression "$workingDir\msys64\mingw64\bin\sed -i 's/^from \. /from weasyprint /' $workingDir/python/Lib/site-packages/weasyprint/__main__.py"

@@ -27,6 +27,7 @@
 - Rebuild bundled assets:
   - Windows: `./build-on-windows.ps1`
   - Linux: `./build-on-linux.sh` (Docker required), then smoke test the zip in a clean container with `./test_on_linux.sh` (also runs in CI).
+- Change a Python package used by the asset builds (WeasyPrint, PyInstaller, pip): edit `build-requirements/requirements.in` and regenerate both lock files with the commands at its top.
 
 ## Project-specific conventions (follow these)
 - `ConfigurationProvider` defaults to `AppContext.BaseDirectory`; tests override with relative asset path (`../../../../../assets/`) and working folder `weasyprinter`.

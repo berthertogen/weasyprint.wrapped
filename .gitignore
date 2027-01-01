@@ -1,4 +1,5 @@
 assets
+system-packages-*.txt
 standalone-*-64
 *.nupkg
 Weasyprint.Wrapped.Example/weasyprinter
